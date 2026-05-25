@@ -1,0 +1,40 @@
+// backend/prisma/schema.prisma
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. プロフィール (画像データを含む)
+model Profile {
+  id        Int      @id @default(autoincrement())
+  name      String
+  bio       String   @db.Text
+  // 画像データをDBで保持するため、MySQLのLONGBLOBにマッピングされるBytes型を使用
+  avatar    Bytes?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 2. 実績
+model Achievement {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String   @db.Text
+  url         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 3. スキル
+model Skill {
+  id        Int      @id @default(autoincrement())
+  name      String
+  level     Int      // 例: 1〜5の5段階評価など
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
