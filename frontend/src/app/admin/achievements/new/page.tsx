@@ -44,13 +44,14 @@ export default function NewAchievementPage() {
       const token = await auth.currentUser?.getIdToken();
       if (!token) throw new Error('認証トークンが取得できませんでした。');
 
-      // 画像アップロード用APIを叩く
-      const res = await fetch('http://localhost:4000/api/admin/upload', {
+// 💡 1箇所目の修正：URLを環境変数にし、末尾を「/api/admin/upload」にする
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
+      const res = await fetch(`${baseUrl}/api/admin/upload`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`, // 👈 認証ヘッダー
+          'Authorization': `Bearer ${token}`,
         },
-        body: data, // 💡 JSONではなくFormDataをそのまま渡す
+        body: data,
       });
 
       if (!res.ok) throw new Error('画像のアップロードに失敗しました。');
@@ -75,7 +76,9 @@ export default function NewAchievementPage() {
       const token = await auth.currentUser?.getIdToken();
       if (!token) throw new Error('認証トークンが取得できませんでした。');
 
-      const res = await fetch('http://localhost:4000/api/admin/achievements', {
+// 💡 2箇所目の修正：URLを環境変数にし、末尾を「/api/admin/achievements」にする
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
+      const res = await fetch(`${baseUrl}/api/admin/achievements`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -86,7 +89,7 @@ export default function NewAchievementPage() {
           description: formData.description,
           techStack: formData.techStack,
           url: formData.url || null,
-          imageUrl: formData.imageUrl || null, // 💡 アップロード済みのURLを送信
+          imageUrl: formData.imageUrl || null,
         }),
       });
 

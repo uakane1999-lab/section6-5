@@ -1,466 +1,730 @@
-# 2日目：Firebase認証と管理画面ブロック
-Firebase Authの導入、Next.js側での認証状態による404制御、認証付きAPIのモック化。
+# 3日目：機能実装（トップページ・コンタクト・画像保存）
+実績・スキル・プロフィールのCRUD処理、画像データのDB保存（BlobまたはBase64型など）、問い合わせフォーム。
 
-## Issue #3: Firebase Authenticationの導入と管理画面のアクセス制限（404化）
+# Issue #4: 管理画面のCRUD機能と画像アップロードの実装
+1. 【バックエンド】 認証付きの「実績CRUD API」の作成と、画像保存用のストレージ設定
+2. 【フロントエンド】 管理画面の一覧・作成・編集フォームの実装
+3. 【フロントエンド】 画像アップロード機能（FormData）の組み込み
 
-# 作業は大きく分けて以下の3ステップです。
-1. Firebase コンソールでの設定（Webブラウザでの操作）
-2. フロントエンド（Next.js）への Firebase SDK 導入とログイン画面の実装
-3. バックエンド（Express）での Firebase 認証トークンの検証（セキュアなAPI化）
-
-## ステップ1：Firebase コンソールでの準備
-
-1. まずは、Firebaseの管理画面（ブラウザ）でプロジェクトを立ち上げ、認証機能を有効にします。
-Firebase コンソールにアクセスする
-Firebase Console に Google アカウントでログインします。
-
-2. プロジェクトの作成
-「プロジェクトを追加」をクリックします。
-プロジェクト名（例: portfolio-app など）を入力して進みます。
-Google アナリティクスは、今回のポートフォリオでは一旦「無効」にしてしまって大丈夫です（作成が早く終わります）。
-
-3. Authentication（認証機能）の有効化
-プロジェクトのダッシュボードが開いたら、左メニューの 「Build（構築）」 > 「Authentication」 を選択します。
-「始める」ボタンをクリックします。
-「ログイン プロバイダ」 の一覧から、今回は一番シンプルな 「メール / パスワード」 を選択し、ステータスを「有効」にして保存します。
-
-3. 管理者のテストユーザーを作成しておく
-Authentication 画面の「Users」タブを開きます。
-「ユーザーを追加」をクリックし、あなたがログインで使うためのテスト用の 「メールアドレス」と「パスワード」 を決めて登録します。（これは後ほどログイン画面のテストで使います）。
-
-## ステップ2：Firebaseのコンフィグ（鍵）を取得する
-
-1. マイアプリに「Webアプリ」を追加する
-Firebaseコンソールの左メニュー最上部にある 「プロジェクトの概要」（家のマーク）をクリックしてトップ画面に戻ります。
-画面中央にある ＜/＞（Web）のアイコン をクリックします。
-
-2. アプリの登録
-アプリのニックネームを入力する画面になるので、分かりやすく portfolio-frontend などと入力します。
-「Firebase Hostingの設定」のチェックは外したままで大丈夫です。
-「アプリを登録」 ボタンをクリックします。
-
-3. 設定情報のコピー
-画面に const firebaseConfig = { ... }; という黒いコードブロックが表示されます。
-その中にある以下の項目（鍵）の値を、メモ帳などに控えるか、画面を開いたままにしてください。
-
-- apiKey
-- authDomain
-- projectId
-- storageBucket
-- messagingSenderId
-- appId
-
-## ステップ3：Next.jsに環境変数（.env.local）を設定する
-1. VS Codeを開き、frontend/ ディレクトリの直下（src/ や package.json と同じ階層）に、.env.local という名前のファイルを新しく作成してください。
-
-2. 作成した .env.local の中に、以下のように先ほど取得した値を貼り付けます。
-```
-# frontend/.env.local
-
-NEXT_PUBLIC_FIREBASE_API_KEY="あなたの apiKey"
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="あなたの authDomain"
-NEXT_PUBLIC_FIREBASE_PROJECT_ID="あなたの projectId"
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="あなたの storageBucket"
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="あなたの messagingSenderId"
-NEXT_PUBLIC_FIREBASE_APP_ID="あなたの appId"
-```
-💡 なぜ NEXT_PUBLIC_ をつけるの？
-Next.jsでは、頭に NEXT_PUBLIC_ をつけた環境変数だけが、ブラウザ（フロントエンドのJavaScript）側から安全に読み込めるようになるルールがあるためです。
-
-## ステップ4：Firebase SDKのインストール
-Next.js側でFirebaseの機能を使えるようにするため、パッケージをインストールします。
-frontend/ ディレクトリのターミナルで、以下のコマンドを実行してください。
-`npm install firebase`
-
-## ステップ5：Firebase初期化ファイルの作成
-最後に、環境変数を使ってFirebaseを立ち上げるコードを書きます。
-frontend/src/ の中に lib/ というフォルダを作り、その中に firebase.ts を作成してください。
-（パス：frontend/src/lib/firebase.ts）
-中身に以下のコードを貼り付けます。
-```
-// frontend/src/lib/firebase.ts
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
-
-// サーバーサイドでの二重初期化を防ぐための記述
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-
-// 認証機能（Auth）をエクスポート
-export const auth = getAuth(app);
-```
-
-## ステップ6：ログイン画面（/login）の作成
-環境変数とSDKの準備が整ったので、実際にメールアドレスとパスワードを入力してログインする「ログイン画面」をNext.jsで作っていきましょう。
-Next.js（App Router）のルールに従って、新しくフォルダとファイルを作成します
-
-1. ログインページの作成
-frontend/src/app/login/page.tsx というファイルを新しく作成してください。（login フォルダがない場合は作ってください）
-
-中身に以下のコードを貼り付けます。Tailwind CSSを使って、シンプルで綺麗なログインフォームに仕上げています。 
-```
-// frontend/src/app/login/page.tsx
-'use client';
-
-import { useState } from 'react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
-
-export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(false);
-
-    try {
-      setLoading(true);
-      // Firebase Authenticationでログイン実行
-      await signInWithEmailAndPassword(auth, email, password);
-      // ログイン成功したら管理画面のトップ（/admin）へリダイレクト
-      router.push('/admin');
-    } catch (err: unknown) {
-            console.error(err);
-            // エラーがオブジェクトであり、messageプロパティを持っているか安全にチェック
-            if (err instanceof Error) {
-                console.error(err.message);
-            }
-            setError('ログインに失敗しました。メールアドレスまたはパスワードが違います。');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md space-y-8 rounded-lg bg-white p-8 shadow-md">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-gray-900">
-            管理者ログイン
-          </h2>
-        </div>
-        <form className="mt-8 space-y-6" onSubmit={handleLogin}>
-          {error && (
-            <div className="rounded bg-red-50 p-3 text-sm text-red-500">
-              {error}
-            </div>
-          )}
-          <div className="space-y-4 rounded-md shadow-sm">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">メールアドレス</label>
-              <input
-                type="email"
-                required
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm"
-                placeholder="admin@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">パスワード</label>
-              <input
-                type="password"
-                required
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:bg-indigo-400"
-            >
-              {loading ? 'ログイン中...' : 'ログイン'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-```
-動作確認してみよう！
-ファイルを保存したら、フロントエンドのサーバーが動いている状態で、ブラウザから以下のURLを開いてみてください。
-
-👉 http://localhost:3000/login
-
-先ほどFirebaseコンソールで手動登録した「メールアドレス」と「パスワード」を入力してログインボタンを押してみましょう。
-
-現時点ではまだ /admin ページを作っていない（または制限をかけていない）ため、ログインが成功するとURLが /admin に切り替わり、Next.jsの標準の404画面（またはエラー）になるはずです。
-
-## ステップ7：未ログインユーザーを弾く「管理画面（/admin）」の作成
-次は、ログインに成功した人だけが見られる管理画面を作ります。
-今回は「未ログインユーザーがアクセスしたら404ページにする（存在しないように見せる）」というアクセス制限（ガード）をかけます。
-
-1. 管理画面のレイアウトを作成する
-管理画面専用の共通レイアウトを作ります。ここで「ログイン状態のチェック」を一括で行うことで、今後 /admin/achievements や /admin/profile などのページを増やしても、自動的にすべて保護されるようになります。
-
-frontend/src/app/admin/layout.tsx というファイルを新しく作成してください。（admin フォルダがない場合は作ってください）
-
-中身に以下のコードを貼り付けます。
-```
-// frontend/src/app/admin/layout.tsx
-'use client';
-
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
-import { NotFoundError } from 'next/dist/shared/lib/utils'; // Next.jsの標準404を呼ぶため
-
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [loading, setLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const router = useRouter();
-
-  useEffect(() => {
-    // Firebaseで現在のログイン状態を監視
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setIsAuthenticated(true);
-      } else {
-        setIsAuthenticated(false);
-      }
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  // 読み込み中は簡易的なローディングを表示
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">認証状態を確認中...</p>
-      </div>
-    );
-  }
-
-  // 🔥 未ログインの場合は、画面を表示せずにNext.jsの404エラー画面を強制的に出す
-  if (!isAuthenticated) {
-    // 存在しないページにアクセスした時と同じ挙動（404）にする
-    throw new Error('NEXT_NOT_FOUND'); 
-  }
-
-  // ログアウト処理
-  const handleLogout = async () => {
-    await signOut(auth);
-    router.push('/login');
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-100">
-      {/* 簡易的な管理画面ヘッダー */}
-      <header className="bg-white shadow-sm">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
-          <h1 className="text-lg font-bold text-gray-900">ポートフォリオ管理画面</h1>
-          <button
-            onClick={handleLogout}
-            className="rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300"
-          >
-            ログアウト
-          </button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</main>
-    </div>
-  );
-}
-```
-2. 管理画面のトップページを作成する
-レイアウトの中に表示される、実際の管理画面の中身を作ります。
-
-frontend/src/app/admin/page.tsx を新しく作成し、以下のコードを貼り付けます。
-```
-// frontend/src/app/admin/page.tsx
-'use client';
-
-export default function AdminPage() {
-  return (
-    <div className="rounded-lg bg-white p-6 shadow">
-      <h2 className="text-xl font-semibold text-gray-800 mb-4">ダッシュボード</h2>
-      <p className="text-gray-600">
-        ログインに成功した管理者だけがこの画面を見ることができます。
-        ここではプロフィールの編集や実績の管理を行う予定です！
-      </p>
-    </div>
-  );
-}
-```
-運命のテスト！ブラウザで動かしてみよう
-1. わざとログインせずにアクセスする
-ブラウザで http://localhost:3000/admin を直接開いてみてください。
-👉 ログインしていないため、Next.js標準の 「404 | This page could not be found.」 という画面が表示されれば大成功です！（URLは存在するのに、未ログインの人には隠蔽できている状態です）
-
-2. ログイン画面からアクセスする
-http://localhost:3000/login を開き、Firebaseに登録したアドレスとパスワードでログインします。
-👉 ログイン成功後、自動で /admin にジャンプし、今度は404にならずに「ダッシュボード」の白い画面が表示されれば大成功です！
-
-## ステップ8:バックエンド（Express）の設定手順
-バックエンドでFirebaseの身分証明書を検証するために、firebase-admin（管理用SDK） を導入します。
-
-1. firebase-admin のインストール
-新しくターミナルを開くか切り替えて、backend/ ディレクトリ に移動し、以下のコマンドを実行します。
-```
-cd backend
-npm install firebase-admin
-```
-
-2. Firebase から「秘密鍵（サービスアカウント）」をダウンロードする
-バックエンドは、あなた専用の最高権限（サービスアカウント）を使ってFirebaseと裏側で通信します。そのための秘密鍵ファイルをダウンロードします。
-    1. ブラウザで Firebase コンソール を開きます。
-    2. 左上の歯車マーク（設定） ➔ 「プロジェクトの設定」 をクリックします。
-    3. タブメニューから 「サービス アカウント」 を選択します。
-    4. 画面中央にある青いボタン 「新しい秘密鍵の生成」 をクリックします。
-    5. ポップアップが出るので「鍵を生成」を押すと、JSONファイル（例: portfolio-app-firebase-adminsdk-xxxx.json）が手元のPCにダウンロードされます。
-
-3. 秘密鍵をバックエンドに配置し、.env に登録する
-    1. ダウンロードしたJSONファイルを、backend/ ディレクトリの直下（src/ や .env と同じ階層）に移動させます。
-    2. ファイル名が長くて扱いづらいため、シンプルに firebase-service-account.json にリネーム（名前変更）してください。
-    3. 【⚠️超重要】 この秘密鍵は絶対にGitHubにアップロードしてはいけません！安全のために、backend/.gitignore を開き、末尾に以下を追記して保存してください。
-        ```
-        # Firebase Service Account
-        firebase-service-account.json
-        ```
-    4. 続いて、backend/.env を開き、この秘密鍵のパスを指定する環境変数を追記します。
-        ```
-        # backend/.env (既存のDATABASE_URLの下に追記)
-        FIREBASE_CONFIG_PATH="firebase-service-account.json"
-        ```
-4. 認証チェック用ミドルウェア（防御壁）の作成
-Express側で「リクエストに正しい身分証明書がついているか」を自動でチェックする関数（ミドルウェア）を作ります。
-backend/src/ の中に middleware/ というフォルダを作り、その中に auth.ts を作成してください。
-（パス：backend/src/middleware/auth.ts）
-中身に以下のコードを貼り付けます。
-```
-// backend/src/middleware/auth.ts
-import { Request, Response, NextFunction } from 'express';
-import * as admin from 'firebase-admin';
-import path from 'path';
-
-// Firebase Admin SDKの初期化
-const configPath = process.env.FIREBASE_CONFIG_PATH || 'firebase-service-account.json';
-const serviceAccountPath = path.isAbsolute(configPath)
-  ? configPath
-  : path.join(process.cwd(), configPath);
-
-if (admin.apps.length === 0) {
-  try {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccountPath),
-    });
-    console.log('📦 Firebase Admin SDK initialized successfully.');
-  } catch (error) {
-    console.error('❌ Failed to initialize Firebase Admin SDK:', error);
-  }
-}
-
-// Request型を拡張して、認証されたユーザー情報を入れられるようにする
-export interface AuthenticatedRequest extends Request {
-  user?: admin.auth.DecodedIdToken;
-}
-
-// 認証チェックを行うミドルウェア関数
-export const checkAuth = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  // ヘッダーから 'Authorization: Bearer <TOKEN>' を取得
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Unauthorized: No token provided' });
-    return;
-  }
-
-  const token = authHeader.split('Bearer ')[1];
-
-  try {
-    // Firebaseにトークンの検証を依頼
-    const decodedToken = await admin.auth().verifyIdToken(token);
-    // 正しければ、リクエストオブジェクトにユーザー情報を格納して次の処理へ
-    req.user = decodedToken;
-    next();
-  } catch (error) {
-    console.error('❌ Token verification failed:', error);
-    res.status(403).json({ error: 'Forbidden: Invalid token' });
-    return;
-  }
-};
-```
-5. 試しにテスト用APIを作って防御してみる
-最後に、作ったミドルウェアを使って「ログインしている人しか叩けないAPI」を1つ実験用に配置してみます。
-
-backend/src/index.ts を開き、以下のように checkAuth をインポートして、テスト用のルーティングを追加してください。
+## ステップ1：バックエンドの実績CRUD APIを作成する
+まずは、データベース（Prisma）に対してデータを抜き差しする、管理画面専用のAPIを追加します。すべて先ほど作った checkAuth ミドルウェアで保護します。
+① backend/src/index.ts の書き換え
 ```
 // backend/src/index.ts
 import express from 'express';
 import cors from 'cors';
-import { checkAuth, AuthenticatedRequest } from './middleware/auth'; // 👈 認証ミドルウェアをインポート
+import { PrismaClient } from '@prisma/client';
+import { checkAuth, AuthenticatedRequest } from './middleware/auth';
 
 const app = express();
-const PORT = 4000; // Next.js(3000)と被らないように4000番にします
+const prisma = new PrismaClient();
+const PORT = 4000;
 
-// ミドルウェア設定
 app.use(cors());
 app.use(express.json());
 
-// 疎通確認用のテストAPI（誰でもアクセス可能）
-app.get('/api/health', (req, res) => {
-  res.json({ 
-    status: 'ok', 
-    message: 'Hello from Express (Backend)!' 
-  });
+// --- 公開API（誰でも見られる：ポートフォリオのトップ用） ---
+app.get('/api/achievements', async (req, res) => {
+  try {
+    const achievements = await prisma.achievement.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(achievements);
+  } catch (error) {
+    res.status(500).json({ error: '実績データの取得に失敗しました' });
+  }
 });
 
-// 🔒【新設】認証が必要なテストAPI（ログイン済みの管理者のみアクセス可能）
-app.get('/api/admin/secure-test', checkAuth, (req: AuthenticatedRequest, res) => {
-  // checkAuthを通過すると、req.userの中にFirebaseのユーザー情報が入っています
-  res.json({
-    message: '🔒 認証に成功しました！このデータは管理者しか見られません。',
-    adminEmail: req.user?.email,
-  });
+// --- 管理者専用API（要ログイン：checkAuthで保護） ---
+
+// 1. 実績の新規登録 (Create)
+app.post('/api/admin/achievements', checkAuth, async (req: AuthenticatedRequest, res) => {
+  const { title, description, imageUrl, techStack, url } = req.body;
+  try {
+    const newAchievement = await prisma.achievement.create({
+      data: { title, description, imageUrl, techStack, url },
+    });
+    res.status(201).json(newAchievement);
+  } catch (error) {
+    res.status(500).json({ error: '実績の登録に失敗しました' });
+  }
+});
+
+// 2. 実績の更新 (Update)
+app.put('/api/admin/achievements/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
+  const { id } = req.params;
+  const { title, description, imageUrl, techStack, url } = req.body;
+  try {
+    const updatedAchievement = await prisma.achievement.update({
+      where: { id: Number(id) },
+      data: { title, description, imageUrl, techStack, url },
+    });
+    res.json(updatedAchievement);
+  } catch (error) {
+    res.status(500).json({ error: '実績の更新に失敗しました' });
+  }
+});
+
+// 3. 実績の削除 (Delete)
+app.delete('/api/admin/achievements/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
+  const { id } = req.params;
+  try {
+    await prisma.achievement.delete({
+      where: { id: Number(id) },
+    });
+    res.json({ message: '実績を削除しました' });
+  } catch (error) {
+    res.status(500).json({ error: '実績の削除に失敗しました' });
+  }
 });
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });
 ```
-コピペした後の確認手順
-1. バックエンドのサーバーを起動（または自動再起動を確認）
-backend/ のターミナルで npm run dev を実行します。
-ターミナルに以下のように2行表示されれば大成功です！
+バックエンドのAPIの土台が整いました！
+
+ファイルを保存したら、サーバー（npm run dev）がエラーなく起動しているか確認してください。問題なければ、次はフロントエンド（Next.js）側でこれらのAPIを叩いて、画面上でデータを一覧表示・削除する処理を作っていきます。
+
+## ステップ2：フロントエンドの実装
+1. 管理画面のトップページを「実績一覧」に書き換える
+以前作った仮のダッシュボード画面を、本物の「実績一覧 ＆ 制御用画面」に進化させます。
+フロントエンドがバックエンドのAPIを叩く際、Firebaseから取得した「IDトークン（身分証明書）」をヘッダーに乗せて送るように実装するのがセキュリティ上の大きなポイントです。
+
+frontend/src/app/admin/page.tsx の中身を、以下のコードで丸ごと上書きしてください。
 ```
-📦 Firebase Admin SDK initialized successfully.
-Server is running on http://localhost:4000
+// frontend/src/app/admin/page.tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { auth } from '@/lib/firebase';
+import Link from 'next/link';
+
+// 実績データの型定義
+interface Achievement {
+  id: number;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  techStack: string;
+  url: string | null;
+}
+
+export default function AdminPage() {
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // 実績一覧をバックエンドから取得する関数
+  const fetchAchievements = async () => {
+    try {
+      const res = await fetch('http://localhost:4000/api/achievements');
+      if (!res.ok) throw new Error('データの取得に失敗しました');
+      const data = await res.json();
+      setAchievements(data);
+    } catch (err: unknown) {
+      if (err instanceof Error) setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAchievements();
+  }, []);
+
+  // 🗑️ 実績を削除する関数
+  const handleDelete = async (id: number) => {
+    if (!confirm('本当にこの実績を削除しますか？')) return;
+
+    try {
+      // 🔥 超重要: ログイン中のユーザーから最新のIDトークン（身分証明書）を取得
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        alert('認証トークンが取得できませんでした。再ログインしてください。');
+        return;
+      }
+
+      // バックエンドの削除APIを叩く（ヘッダーにトークンを添付）
+      const res = await fetch(`http://localhost:4000/api/admin/achievements/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`, // 👈 ここでバックエンドに証明書を送る！
+        },
+      });
+
+      if (!res.ok) throw new Error('削除に失敗しました');
+
+      // 削除が成功したら、画面の一覧から消す
+      setAchievements(achievements.filter((item) => item.id !== id));
+      alert('実績を削除しました');
+    } catch (err: unknown) {
+      if (err instanceof Error) alert(err.message);
+    }
+  };
+
+  if (loading) return <p className="text-center text-gray-500">読み込み中...</p>;
+
+  return (
+    <div className="rounded-lg bg-white p-6 shadow">
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-gray-800">実績（ポートフォリオ）管理</h2>
+        {/* 新規作成画面（後で作ります）へのリンク */}
+        <Link
+          href="/admin/achievements/new"
+          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        >
+          新規実績を追加
+        </Link>
+      </div>
+
+      {error && <p className="text-red-500 mb-4">{error}</p>}
+
+      {achievements.length === 0 ? (
+        <p className="text-gray-500 text-center py-8">登録されている実績がありません。</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">画像</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">タイトル</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">技術スタック</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">操作</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200 bg-white">
+              {achievements.map((item) => (
+                <tr key={item.id}>
+                  <td className="whitespace-nowrap px-6 py-4">
+                    {item.imageUrl ? (
+                      <img src={item.imageUrl} alt={item.title} className="h-12 w-20 object-cover rounded" />
+                    ) : (
+                      <div className="h-12 w-20 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-400">No Image</div>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-6 py-4 font-medium text-gray-900">{item.title}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">{item.techStack}</td>
+                  <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="text-red-600 hover:text-red-900 ml-4"
+                    >
+                      削除
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 ```
-2. ブラウザでロックがかかっているかテスト
-ブラウザで http://localhost:4000/api/admin/secure-test を直接開きます。
-画面に、
-{"error":"Unauthorized: No token provided"}
-と表示されれば、バックエンドの防御壁が完璧に機能しています！
+## ステップ3：フロントエンドの実装：新規登録フォーム
+作成した frontend/src/app/admin/achievements/new/page.tsx に、以下のコードを丸ごとコピペしてください。
+```
+// frontend/src/app/admin/achievements/new/page.tsx
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { auth } from '@/lib/firebase';
+import Link from 'next/link';
+
+export default function NewAchievementPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // フォームの入力値を管理するステート
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    techStack: '',
+    url: '',
+    imageUrl: '', // 💡画像アップロードはステップ3で実装するため、まずは手動入力用の空文字
+  });
+
+  // 入力値が変更された時の処理
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // フォーム送信（登録）時の処理
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      // 1. Firebaseから最新のIDトークン（身分証明書）を取得
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        throw new Error('認証トークンが取得できませんでした。再ログインしてください。');
+      }
+
+      // 2. バックエンドの登録APIへリクエストを送信
+      const res = await fetch('http://localhost:4000/api/admin/achievements', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`, // 👈 ここでバックエンドに証明書を送る！
+        },
+        body: JSON.stringify({
+          title: formData.title,
+          description: formData.description,
+          techStack: formData.techStack,
+          // URLや画像URLが空文字の場合は、データベース側には null として保存する
+          url: formData.url || null,
+          imageUrl: formData.imageUrl || null,
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error('実績の登録に失敗しました。');
+      }
+
+      alert('実績を登録しました！');
+      // 3. 登録が成功したら、実績一覧画面へ戻る
+      router.push('/admin');
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl rounded-lg bg-white p-6 shadow">
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-gray-800">新規実績の追加</h2>
+        <Link href="/admin" className="text-sm font-medium text-gray-600 hover:text-gray-900">
+          ← 一覧に戻る
+        </Link>
+      </div>
+
+      {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700">実績タイトル *</label>
+          <input
+            type="text"
+            name="title"
+            required
+            value={formData.title}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="例: ポートフォリオサイト"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">説明文 *</label>
+          <textarea
+            name="description"
+            required
+            rows={4}
+            value={formData.description}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="実績の詳細な説明や工夫した点を記入してください"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">技術スタック *</label>
+          <input
+            type="text"
+            name="techStack"
+            required
+            value={formData.techStack}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="例: Next.js, Express, Prisma, PostgreSQL"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">公開URL (任意)</label>
+          <input
+            type="url"
+            name="url"
+            value={formData.url}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="https://example.com"
+          />
+        </div>
+
+        <div className="pt-4">
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:bg-gray-400"
+          >
+            {loading ? '登録中...' : 'この内容で登録する'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+```
+👀 運命のテスト！データを登録してみよう
+ファイルを保存したら、ブラウザで動かしてみましょう！
+
+1. http://localhost:3000/admin（一覧画面）を開きます。
+2. 右上の 「新規実績を追加」 ボタンをクリックします。
+3. 今作ったフォーム画面（/admin/achievements/new）に綺麗に切り替われば成功です！
+4. タイトル、説明文、技術スタックに適当な文字を入力して、「この内容で登録する」 を押してみます。
+5. 「実績を登録しました！」とポップアップが出て、自動的に一覧画面（/admin）に戻り、今登録したデータがテーブルに1行追加されていれば、CRUD機能の「C（作成）」と「R（読み込み）」の連携が完全に大成功です！
+
+## ステップ4：「画像アップロード機能（Multer）」
+バックエンドへ multer のインストール
+バックエンドのサーバーを動かしているターミナルで、一度 Ctrl + C を押してサーバーを止め、backend/ ディレクトリ で以下のコマンドを実行してください。
+```
+# 1. Multer本体と、TypeScript用の型定義パッケージを同時にインストールします
+npm install multer
+npm install -D @types/multer
+```
+1. 画像保存フォルダの作成
+アップロードされた画像ファイルを置くためのフォルダをバックエンド内に作ります。
+backend/ の直下に uploads という名前のフォルダを作成してください。
+（パス：backend/uploads/）
+2. バックエンド API の修正（Multerの組み込み）
+続いて、backend/src/index.ts を書き換えます。
+ファイルの一番上に multer と path をインポートし、アップロードを受け付ける専用のAPI（POST /api/admin/upload）を追加します。また、uploads フォルダの中身をブラウザからURLで叩けるようにする設定（静的配信）も追記します。
+
+backend/src/index.ts の中身を、以下のコードで丸ごと上書き保存してください。
+```
+// backend/src/index.ts
+import express from 'express';
+import cors from 'cors';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import { PrismaClient } from '@prisma/client';
+import { checkAuth, AuthenticatedRequest } from './middleware/auth';
+
+const app = express();
+const prisma = new PrismaClient();
+const PORT = 4000;
+
+app.use(cors());
+app.use(express.json());
+
+// 💡 追記：ブラウザから「http://localhost:4000/uploads/画像名」で直接アクセスできるようにする設定
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// 📂 Multerの設定（画像の保存先とファイル名のルールを決める）
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'uploads/'); // 先ほど作った uploads フォルダに保存
+  },
+  filename: (req, file, cb) => {
+    // ファイル名が被らないように「現在の時間(タイムスタンプ)-元のファイル名」にする
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  },
+});
+
+const upload = multer({ storage: storage });
+
+// --- 公開API（誰でも見られる） ---
+app.get('/api/achievements', async (req, res) => {
+  try {
+    const achievements = await prisma.achievement.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(achievements);
+  } catch (error) {
+    res.status(500).json({ error: '実績データの取得に失敗しました' });
+  }
+});
+
+// --- 管理者専用API（要ログイン） ---
+
+// 📸 🔥新規追記：画像アップロード用API
+// フロントから画像ファイルを受け取り、保存して、そのアクセス用URLをフロントに返す
+app.post('/api/admin/upload', checkAuth, upload.single('image'), (req: AuthenticatedRequest, res) => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ error: 'ファイルがアップロードされませんでした' });
+      return;
+    }
+    // ブラウザからアクセスするための完全なURLを組み立てる
+    const imageUrl = `http://localhost:4000/uploads/${req.file.filename}`;
+    res.json({ imageUrl });
+  } catch (error) {
+    console.error('❌ 画像アップロードエラー:', error);
+    res.status(500).json({ error: '画像のアップロードに失敗しました' });
+  }
+});
+
+// 1. 実績の新規登録 (Create)
+app.post('/api/admin/achievements', checkAuth, async (req: AuthenticatedRequest, res) => {
+  const { title, description, imageUrl, techStack, url } = req.body;
+  try {
+    const newAchievement = await prisma.achievement.create({
+      data: { title, description, imageUrl, techStack, url },
+    });
+    res.status(201).json(newAchievement);
+  } catch (error) {
+    console.error('❌ 実績登録エラー詳細:', error);
+    res.status(500).json({ error: '実績の登録に失敗しました' });
+  }
+});
+
+// 2. 実績の更新 (Update)
+app.put('/api/admin/achievements/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
+  const { id } = req.params;
+  const { title, description, imageUrl, techStack, url } = req.body;
+  try {
+    const updatedAchievement = await prisma.achievement.update({
+      where: { id: Number(id) },
+      data: { title, description, imageUrl, techStack, url },
+    });
+    res.json(updatedAchievement);
+  } catch (error) {
+    res.status(500).json({ error: '実績の更新に失敗しました' });
+  }
+});
+
+// 3. 実績の削除 (Delete)
+app.delete('/api/admin/achievements/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
+  const { id } = req.params;
+  try {
+    await prisma.achievement.delete({
+      where: { id: Number(id) },
+    });
+    res.json({ message: '実績を削除しました' });
+  } catch (error) {
+    res.status(500).json({ error: '実績の削除に失敗しました' });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
+});
+```
+
+## ステップ5：フロントエンドの実装：フォームの進化
+frontend/src/app/admin/achievements/new/page.tsx を開き、中身を以下のコードで丸ごと上書きしてください。ファイル選択用の input タグと、アップロード中のプレビュー機能を追加しています。
+```
+// frontend/src/app/admin/achievements/new/page.tsx
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { auth } from '@/lib/firebase';
+import Link from 'next/link';
+
+export default function NewAchievementPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false); // 💡 画像アップロード中用のステート
+  const [error, setError] = useState('');
+
+  // フォームの入力値を管理するステート
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    techStack: '',
+    url: '',
+    imageUrl: '', // 📸 ここにバックエンドから返ってきた画像のURLが入ります
+  });
+
+  // 入力値が変更された時の処理
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // 📸 🔥新規追記：画像が選択されたら自動でバックエンドにアップロードする関数
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError('');
+
+    // マルチパートデータ（FormData）を作成してファイルを乗せる
+    const data = new FormData();
+    data.append('image', file);
+
+    try {
+      // Firebaseから最新のIDトークンを取得
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('認証トークンが取得できませんでした。');
+
+      // 画像アップロード用APIを叩く
+      const res = await fetch('http://localhost:4000/api/admin/upload', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`, // 👈 認証ヘッダー
+        },
+        body: data, // 💡 JSONではなくFormDataをそのまま渡す
+      });
+
+      if (!res.ok) throw new Error('画像のアップロードに失敗しました。');
+
+      const result = await res.json();
+      // バックエンドから返ってきたURLをステートに保存
+      setFormData((prev) => ({ ...prev, imageUrl: result.imageUrl }));
+    } catch (err: unknown) {
+      if (err instanceof Error) setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // フォーム送信（登録）時の処理
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('認証トークンが取得できませんでした。');
+
+      const res = await fetch('http://localhost:4000/api/admin/achievements', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: formData.title,
+          description: formData.description,
+          techStack: formData.techStack,
+          url: formData.url || null,
+          imageUrl: formData.imageUrl || null, // 💡 アップロード済みのURLを送信
+        }),
+      });
+
+      if (!res.ok) throw new Error('実績の登録に失敗しました。');
+
+      alert('実績を登録しました！');
+      router.push('/admin');
+    } catch (err: unknown) {
+      if (err instanceof Error) setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl rounded-lg bg-white p-6 shadow">
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-gray-800">新規実績の追加</h2>
+        <Link href="/admin" className="text-sm font-medium text-gray-600 hover:text-gray-900">
+          ← 一覧に戻る
+        </Link>
+      </div>
+
+      {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* 📸 🔥新規追記：画像アップロードフィールド */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700">アイキャッチ画像 (任意)</label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            className="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 file:hover:bg-indigo-100"
+          />
+          {uploading && <p className="mt-1 text-xs text-indigo-600 animate-pulse">画像をアップロード中...</p>}
+          
+          {/* 画像アップロードが完了したらプレビューを表示 */}
+          {formData.imageUrl && (
+            <div className="mt-3">
+              <p className="text-xs text-gray-500 mb-1">アップロード済みプレビュー:</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={formData.imageUrl} alt="Preview" className="h-32 w-48 object-cover rounded border" />
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">実績タイトル *</label>
+          <input
+            type="text"
+            name="title"
+            required
+            value={formData.title}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="例: ポートフォリオサイト"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">説明文 *</label>
+          <textarea
+            name="description"
+            required
+            rows={4}
+            value={formData.description}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="実績の詳細な説明"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">技術スタック *</label>
+          <input
+            type="text"
+            name="techStack"
+            required
+            value={formData.techStack}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="例: Next.js, Express, Prisma"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">公開URL (任意)</label>
+          <input
+            type="url"
+            name="url"
+            value={formData.url}
+            onChange={handleChange}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
+            placeholder="https://example.com"
+          />
+        </div>
+
+        <div className="pt-4">
+          <button
+            type="submit"
+            disabled={loading || uploading} // 💡 画像アップロード中もボタンを押せないようにロック
+            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:bg-gray-400"
+          >
+            {loading ? '登録中...' : 'この内容で登録する'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+```
+本番テスト！本物の画像をアップロードしてみよう
+ファイルを保存したら、フロントとバックのサーバーが動いている状態で、画面をテストしてみましょう！
+
+1. 新規登録画面（http://localhost:3000/admin/achievements/new）を開きます。
+2. 一番上に追加された「アイキャッチ画像」の「ファイルを選択」から、PC内にある適当な画像（.png や .jpg など）を選択してみます。
+3. 一瞬「画像をアップロード中...」と出たあと、選択した画像が画面にプレビュー表示されれば大成功です！
+4. そのままタイトルなどを入力し、公開URLに https://... を入れて「登録する」ボタンを押します。
+5. 一覧画面に戻った際、今アップロードした本物の画像が、テーブルの左側にサムネイルとして綺麗に表示されているはずです！
+6. おまけに、バックエンドの backend/uploads/ フォルダの中を覗いてみてください。今アップロードした画像ファイルが、タイムスタンプ付きの名前で実際に保存されているのが確認できますよ。
