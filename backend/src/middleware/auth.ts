@@ -14,9 +14,9 @@ if (admin.apps.length === 0) {
   try {
     // 💡 指摘対応：JSONファイルを同期的に読み込んでオブジェクトに変換する
     const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-    
+
     admin.initializeApp({
-      credential: admin.credential.cert(serviceAccountPath),
+      credential: admin.credential.cert(serviceAccount),
     });
     console.log('📦 Firebase Admin SDK initialized successfully.');
   } catch (error) {
