@@ -1,6 +1,7 @@
-# 2日目：Firebase認証と管理画面ブロック
-Firebase Authの導入、Next.js側での認証状態による404制御、認証付きAPIのモック化。
+# 1日目：土台構築とDB接続（最重要）
+環境構築、MySQL/Prismaの設定、Next.jsとExpressの疎通確認。
 
+## Issue #2: DB（MySQL / Prisma）の導入とデータモデル定義
 
 ## 1. Prismaのインストールと初期化
 まずは backend/ ディレクトリに移動し、Prismaに必要なパッケージをインストールして初期化します。
