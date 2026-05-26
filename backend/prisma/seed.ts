@@ -28,6 +28,7 @@ async function main() {
       title: 'ECサイトのリニューアルプロジェクト',
       description: 'Next.js (App Router) を用いてフロントエンドを刷新し、表示速度を50%改善しました。',
       url: 'https://example.com/project-ec',
+      techStack: "Next.js, TypeScript, Node.js", // 👈 🔥この行を追記！
     },
   });
   const achievement2 = await prisma.achievement.create({
@@ -35,6 +36,7 @@ async function main() {
       title: '社内管理ツールのExpress移行',
       description: 'レガシーなシステムをExpress.js + Prisma + MySQLの構成に移行し、メンテナンス性を向上させました。',
       url: null,
+      techStack: "Next.js, TypeScript, Node.js", // 👈 🔥この行を追記！
     },
   });
   console.log(`実績データを2件作成しました`);
