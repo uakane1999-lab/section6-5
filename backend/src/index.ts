@@ -43,6 +43,33 @@ app.get('/api/achievements', async (req, res) => {
   }
 });
 
+// 📬 🔥新規追記：問い合わせ受付API（一般公開用なので checkAuth は不要！）
+app.post('/api/contact', async (req, res) => {
+  const { name, email, subject, message } = req.body;
+
+  // 簡単なバリデーション（必須チェック）
+  if (!name || !email || !message) {
+    res.status(400).json({ error: '名前、メールアドレス、内容は必須項目です。' });
+    return;
+  }
+
+  try {
+    // 💡 今回はまず、届いた内容をバックエンドのターミナルに表示して確認します
+    console.log('====== 📬 新しい問い合わせを受信しました ======');
+    console.log(`お名前: ${name}`);
+    console.log(`メール: ${email}`);
+    console.log(`件名  : ${subject || '（件名なし）'}`);
+    console.log(`内容  : \n${message}`);
+    console.log('==============================================');
+
+    // フロントエンドに正常終了のレスポンスを返す
+    res.status(200).json({ message: '問い合わせ内容を受け付けました。' });
+  } catch (error) {
+    console.error('❌ 問い合わせ処理エラー:', error);
+    res.status(500).json({ error: 'サーバー側でエラーが発生しました。' });
+  }
+});
+
 // --- 管理者専用API（要ログイン） ---
 
 // 📸 🔥新規追記：画像アップロード用API
