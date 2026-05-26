@@ -26,7 +26,7 @@ model Achievement {
   title       String
   description String   @db.Text
   imageUrl    String?  // 👈 🔥この行を追記（文字列のオプショナル型＝空でもOK）
-  techStack   String   // 👈 🔥この行を追記してください！
+  techStack   String?  // 👈 🔥この行を追記してください！
   url         String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
