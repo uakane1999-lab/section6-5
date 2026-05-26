@@ -10,5 +10,5 @@
     "rootDir": "./src",   // 💡ここを追記
     "outDir": "./dist"
   },
-  "include": ["src/**/*", "prisma/seed.ts"]
+  "include": ["src/**/*"]
 }

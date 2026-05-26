@@ -1,6 +1,7 @@
 // backend/src/index.ts
 import express from 'express';
 import cors from 'cors';
+import { checkAuth, AuthenticatedRequest } from './middleware/auth'; // 👈 認証ミドルウェアをインポート
 
 const app = express();
 const PORT = 4000; // Next.js(3000)と被らないように4000番にします
@@ -14,6 +15,15 @@ app.get('/api/health', (req, res) => {
   res.json({ 
     status: 'ok', 
     message: 'Hello from Express (Backend)!' 
+  });
+});
+
+// 🔒【新設】認証が必要なテストAPI（ログイン済みの管理者のみアクセス可能）
+app.get('/api/admin/secure-test', checkAuth, (req: AuthenticatedRequest, res) => {
+  // checkAuthを通過すると、req.userの中にFirebaseのユーザー情報が入っています
+  res.json({
+    message: '🔒 認証に成功しました！このデータは管理者しか見られません。',
+    adminEmail: req.user?.email,
   });
 });
 
