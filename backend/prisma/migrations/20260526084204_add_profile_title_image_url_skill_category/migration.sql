@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE `Profile` ADD COLUMN `imageUrl` VARCHAR(191) NULL,
+    ADD COLUMN `title` VARCHAR(191) NOT NULL DEFAULT '';
+
+-- AlterTable
+ALTER TABLE `Skill` ADD COLUMN `category` VARCHAR(191) NOT NULL DEFAULT '技術';

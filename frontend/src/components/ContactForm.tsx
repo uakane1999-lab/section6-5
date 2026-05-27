@@ -4,126 +4,81 @@
 import { useState } from 'react';
 
 export default function ContactForm() {
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState('');
-  
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  });
+  const [loading, setLoading]   = useState(false);
+  const [success, setSuccess]   = useState(false);
+  const [error, setError]       = useState('');
+  const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError('');
-    setSuccess(false);
-
+    setLoading(true); setError(''); setSuccess(false);
     try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
-        const res = await fetch(`${baseUrl}/api/contact`, {
+      const base = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
+      const res = await fetch(`${base}/api/contact`, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
-        });
-
-      if (!res.ok) {
-        throw new Error('送信に失敗しました。時間をおいて再度お試しください。');
-      }
-
+      });
+      if (!res.ok) throw new Error('送信に失敗しました。');
       setSuccess(true);
-      // 送信が成功したらフォームを空にする
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (err: unknown) {
-      if (err instanceof Error) setError(err.message);
+      setError(err instanceof Error ? err.message : '送信に失敗しました。');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="rounded-lg bg-white p-6 shadow-md border border-gray-100">
+    <div className="border border-[#e94709] bg-white p-8 md:p-12">
       {success && (
-        <div className="mb-4 rounded-md bg-green-50 p-4 text-sm text-green-800">
-          お問い合わせありがとうございました。送信が完了しました！
+        <div className="mb-8 px-4 py-3 border border-[#e94709] bg-[#e94709] text-xs text-white w-fit shadow-md">
+          ✓ メッセージを受け付けました。ありがとうございます。
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded-md bg-red-50 p-4 text-sm text-red-800">
+        <div className="mb-8 px-4 py-3 border border-red-900/30 bg-red-900/10 text-sm text-red-400">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">お名前 *</label>
-          <input
-            type="text"
-            name="name"
-            required
-            value={formData.name}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
-            placeholder="山田 太郎"
-          />
+      <form onSubmit={handleSubmit} className="space-y-8">
+        <div className="grid md:grid-cols-2 gap-8">
+          <div>
+            <label className="label-sm text-[#6b6460] block mb-3">お名前 *</label>
+            <input type="text" name="name" required value={formData.name} onChange={handleChange}
+                   placeholder="山田 太郎"
+                   className="input-dark" />
+          </div>
+          <div>
+            <label className="label-sm text-[#6b6460] block mb-3">メールアドレス *</label>
+            <input type="email" name="email" required value={formData.email} onChange={handleChange}
+                   placeholder="your@email.com"
+                   className="input-dark" />
+          </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">メールアドレス *</label>
-          <input
-            type="email"
-            name="email"
-            required
-            value={formData.email}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
-            placeholder="your@email.com"
-          />
+          <label className="label-sm text-[#6b6460] block mb-3">件名</label>
+          <input type="text" name="subject" value={formData.subject} onChange={handleChange}
+                 placeholder="ご依頼・ご質問など"
+                 className="input-dark" />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">件名</label>
-          <input
-            type="text"
-            name="subject"
-            value={formData.subject}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
-            placeholder="ご仕事のご依頼について"
-          />
+          <label className="label-sm text-[#6b6460] block mb-3">お問い合わせ内容 *</label>
+          <textarea name="message" required rows={6} value={formData.message} onChange={handleChange}
+                    placeholder="こちらにメッセージをご記入ください。"
+                    className="input-dark resize-none" />
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700">お問い合わせ内容 *</label>
-          <textarea
-            name="message"
-            required
-            rows={5}
-            value={formData.message}
-            onChange={handleChange}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm text-gray-900"
-            placeholder="こちらにお問い合わせ内容をご記入ください。"
-          />
-        </div>
-
-        <div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:bg-gray-400"
-          >
-            {loading ? '送信中...' : 'メッセージを送信する'}
-          </button>
-        </div>
+        <button type="submit" disabled={loading} className="btn-gold w-full justify-center disabled:opacity-40">
+          {loading ? '送信中...' : 'Send Message →'}
+        </button>
       </form>
     </div>
   );
