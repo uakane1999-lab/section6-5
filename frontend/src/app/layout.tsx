@@ -21,7 +21,11 @@ export const metadata: Metadata = {
   description: 'My portfolio site',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="ja" className={`${cormorant.variable} ${dmSans.variable}`}>
       <body className="bg-white text-[#111111] font-body antialiased min-h-screen">

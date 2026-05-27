@@ -5,13 +5,16 @@ import { useEffect, useState } from 'react';
 import { auth } from '@/lib/firebase';
 
 export default function AdminProfilePage() {
-  const [loading,  setLoading]  = useState(true);
-  const [saving,   setSaving]   = useState(false);
-  const [uploading,setUploading]= useState(false);
-  const [message,  setMessage]  = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState('');
 
   const [form, setForm] = useState({
-    name: '', title: '', bio: '', imageUrl: '',
+    name: '',
+    title: '',
+    bio: '',
+    imageUrl: '',
   });
 
   const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
@@ -23,9 +26,9 @@ export default function AdminProfilePage() {
       .then((data) => {
         if (data) {
           setForm({
-            name:     data.name     || '',
-            title:    data.title    || '',
-            bio:      data.bio      || '',
+            name: data.name || '',
+            title: data.title || '',
+            bio: data.bio || '',
             imageUrl: data.imageUrl || '',
           });
         }
@@ -63,7 +66,10 @@ export default function AdminProfilePage() {
       const token = await auth.currentUser?.getIdToken();
       const res = await fetch(`${BASE}/api/admin/profile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(form),
       });
       if (!res.ok) throw new Error('保存に失敗しました');
@@ -75,20 +81,26 @@ export default function AdminProfilePage() {
     }
   };
 
-  if (loading) return <div className="p-12 text-[#3a3a3a] text-sm">Loading...</div>;
+  if (loading)
+    return <div className="p-12 text-[#3a3a3a] text-sm">Loading...</div>;
 
   return (
     <div className="p-8 md:p-12 max-w-2xl">
       <div className="mb-10">
         <p className="label-sm text-black mb-2">Admin / Profile</p>
-        <h1 className="font-display text-4xl font-light text-[#e94709]">プロフィール編集</h1>
+        <h1 className="font-display text-4xl font-light text-[#e94709]">
+          プロフィール編集
+        </h1>
       </div>
 
       {message && (
-        <div className={`mb-6 px-4 py-3 text-sm border ${
-          message.startsWith('✓')
-            ? 'border-[#c9a84c]/30 text-[#c9a84c] bg-[#c9a84c]/5'
-            : 'border-red-900/30 text-red-400 bg-red-900/10'}`}>
+        <div
+          className={`mb-6 px-4 py-3 text-sm border ${
+            message.startsWith('✓')
+              ? 'border-[#c9a84c]/30 text-[#c9a84c] bg-[#c9a84c]/5'
+              : 'border-red-900/30 text-red-400 bg-red-900/10'
+          }`}
+        >
           {message}
         </div>
       )}
@@ -96,21 +108,33 @@ export default function AdminProfilePage() {
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* アバター */}
         <div>
-          <label className="label-sm text-[#6b6460] block mb-4">プロフィール画像</label>
+          <label className="label-sm text-[#6b6460] block mb-4">
+            プロフィール画像
+          </label>
           <div className="flex items-center gap-6">
             {form.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={form.imageUrl} alt="avatar"
-                   className="w-20 h-20 object-cover border border-[#2a2a2a] grayscale" />
+              <img
+                src={form.imageUrl}
+                alt="avatar"
+                className="w-20 h-20 object-cover border border-[#2a2a2a] grayscale"
+              />
             ) : (
-              <div className="w-20 h-20 bg-[#141414] border border-[#2a2a2a] flex items-center justify-center
-                              font-display text-3xl text-[#3a3a3a]">
+              <div
+                className="w-20 h-20 bg-[#141414] border border-[#2a2a2a] flex items-center justify-center
+                              font-display text-3xl text-[#3a3a3a]"
+              >
                 {form.name?.[0] || '?'}
               </div>
             )}
             <label className="btn-ghost text-xs cursor-pointer">
               {uploading ? 'アップロード中...' : '画像を変更'}
-              <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageUpload}
+              />
             </label>
           </div>
         </div>
@@ -118,31 +142,47 @@ export default function AdminProfilePage() {
         {/* 名前 */}
         <div>
           <label className="label-sm text-[#6b6460] block mb-3">お名前 *</label>
-          <input type="text" required value={form.name}
-                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                 placeholder="山田 太郎"
-                 className="input-dark" />
+          <input
+            type="text"
+            required
+            value={form.name}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+            placeholder="山田 太郎"
+            className="input-dark"
+          />
         </div>
 
         {/* 肩書き */}
         <div>
           <label className="label-sm text-[#6b6460] block mb-3">肩書き</label>
-          <input type="text" value={form.title}
-                 onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                 placeholder="フルスタックエンジニア"
-                 className="input-dark" />
+          <input
+            type="text"
+            value={form.title}
+            onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+            placeholder="フルスタックエンジニア"
+            className="input-dark"
+          />
         </div>
 
         {/* 自己紹介 */}
         <div>
-          <label className="label-sm text-[#6b6460] block mb-3">自己紹介文</label>
-          <textarea rows={6} value={form.bio}
-                    onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-                    placeholder="自己紹介文をここに入力してください..."
-                    className="input-dark resize-none" />
+          <label className="label-sm text-[#6b6460] block mb-3">
+            自己紹介文
+          </label>
+          <textarea
+            rows={6}
+            value={form.bio}
+            onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
+            placeholder="自己紹介文をここに入力してください..."
+            className="input-dark resize-none"
+          />
         </div>
 
-        <button type="submit" disabled={saving} className="btn-gold disabled:opacity-40">
+        <button
+          type="submit"
+          disabled={saving}
+          className="btn-gold disabled:opacity-40"
+        >
           {saving ? '保存中...' : '変更を保存する →'}
         </button>
       </form>
