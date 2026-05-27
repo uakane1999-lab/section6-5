@@ -1,71 +1,108 @@
 // frontend/src/app/admin/layout.tsx
 'use client';
 
+import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
-// import { NotFoundError } from 'next/dist/shared/lib/utils'; // Next.jsの標準404を呼ぶため
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const NAV = [
+  { href: '/admin',              label: 'Dashboard', icon: '◈' },
+  { href: '/admin/profile',      label: 'Profile',   icon: '○' },
+  { href: '/admin/achievements', label: 'Works',     icon: '◻' },
+  { href: '/admin/skills',       label: 'Skills',    icon: '◇' },
+];
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router   = useRouter();
   const [loading, setLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const router = useRouter();
+  const [authed,  setAuthed]  = useState(false);
+  const [email,   setEmail]   = useState('');
 
   useEffect(() => {
-    // Firebaseで現在のログイン状態を監視
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsub = onAuthStateChanged(auth, (user) => {
       if (user) {
-        setIsAuthenticated(true);
+        setAuthed(true);
+        setEmail(user.email || '');
       } else {
-        setIsAuthenticated(false);
+        setAuthed(false);
+        // ログインページ以外にいる場合はリダイレクト
+        if (pathname !== '/admin/login') {
+          router.replace('/admin/login');
+        }
       }
       setLoading(false);
     });
+    return unsub;
+  }, [pathname, router]);
 
-    return () => unsubscribe();
-  }, []);
+  // ログインページは常にそのまま表示
+  if (pathname === '/admin/login') return <>{children}</>;
 
-  // 読み込み中は簡易的なローディングを表示
+  // Firebase の認証確認中はローディング表示（404にしない）
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-500">認証状態を確認中...</p>
+      <div className="min-h-screen bg-[#f7f5f3] flex items-center justify-center">
+        <div className="w-6 h-6 border border-[#c9a84c] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
-  // 🔥 未ログインの場合は、画面を表示せずにNext.jsの404エラー画面を強制的に出す
-  if (!isAuthenticated) {
-    // 存在しないページにアクセスした時と同じ挙動（404）にする
-    throw new Error('NEXT_NOT_FOUND'); 
+  // 未認証かつリダイレクト待ち中も空白表示（404にしない）
+  if (!authed) {
+    return (
+      <div className="min-h-screen bg-[#f7f5f3] flex items-center justify-center">
+        <div className="w-6 h-6 border border-[#c9a84c] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
   }
 
-  // ログアウト処理
   const handleLogout = async () => {
     await signOut(auth);
-    router.push('/login');
+    router.replace('/admin/login');
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* 簡易的な管理画面ヘッダー */}
-      <header className="bg-white shadow-sm">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
-          <h1 className="text-lg font-bold text-gray-900">ポートフォリオ管理画面</h1>
-          <button
-            onClick={handleLogout}
-            className="rounded bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-300"
-          >
-            ログアウト
+    <div className="min-h-screen bg-[#f7f5f3] flex">
+      {/* サイドバー */}
+      <aside className="w-56 shrink-0 bg-[#ff6a30]/80 border-r border-[#1a1a1a] flex flex-col">
+        <div className="px-6 py-6 border-b border-[#1a1a1a]">
+          <Link href="/" className="font-display text-sm tracking-[0.2em] text-white uppercase">
+            Portfolio
+          </Link>
+          <p className="label-sm text-[#3a3a3a] mt-1">Admin Panel</p>
+        </div>
+
+        <nav className="flex-1 py-6 space-y-1 px-3">
+          {NAV.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link key={item.href} href={item.href}
+                    className={`flex items-center gap-3 px-3 py-2.5 text-xs tracking-wider transition-all duration-200
+                      ${active
+                        ? 'text-white bg-[#c9a84c]/5 border-l border-white'
+                        : 'text-white hover:text-[#e8e0d0] border-l border-transparent'}`}>
+                <span className="text-base">{item.icon}</span>
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="px-6 py-5 border-t border-[#1a1a1a]">
+          <p className="text-xs text-[#3a3a3a] truncate mb-3">{email}</p>
+          <button onClick={handleLogout}
+                  className="label-sm text-[#6b6460] hover:text-[#e8e0d0] transition-colors">
+            Logout →
           </button>
         </div>
-      </header>
-      <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</main>
+      </aside>
+
+      <main className="flex-1 overflow-auto">
+        {children}
+      </main>
     </div>
   );
 }

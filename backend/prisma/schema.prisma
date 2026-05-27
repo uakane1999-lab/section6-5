@@ -9,34 +9,36 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// 1. プロフィール (画像データを含む)
+// プロフィール
 model Profile {
   id        Int      @id @default(autoincrement())
   name      String
+  title     String   @default("")   // 肩書き（例：フルスタックエンジニア）
   bio       String   @db.Text
-  // 画像データをDBで保持するため、MySQLのLONGBLOBにマッピングされるBytes型を使用
-  avatar    Bytes?
+  imageUrl  String?                 // アバター画像URL（uploadsフォルダへのパス）
+  avatar    Bytes?                  // 旧フィールド（後方互換のため残す）
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-// 2. 実績
+// 実績
 model Achievement {
   id          Int      @id @default(autoincrement())
   title       String
   description String   @db.Text
-  imageUrl    String?  // 👈 🔥この行を追記（文字列のオプショナル型＝空でもOK）
-  techStack   String?  // 👈 🔥この行を追記してください！
+  imageUrl    String?
+  techStack   String?
   url         String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
 
-// 3. スキル
+// スキル
 model Skill {
   id        Int      @id @default(autoincrement())
   name      String
-  level     Int      // 例: 1〜5の5段階評価など
+  level     Int      // 1〜100（パーセンテージ表示用）
+  category  String   @default("技術")  // カテゴリ（例：フロントエンド、バックエンド）
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
