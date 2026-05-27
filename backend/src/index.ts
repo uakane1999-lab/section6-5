@@ -1,5 +1,6 @@
 // backend/src/index.ts
 import express from 'express';
+import nodemailer from 'nodemailer';
 import cors from 'cors';
 import multer from 'multer';
 import path from 'path';
@@ -63,20 +64,75 @@ app.get('/api/skills', async (_req, res) => {
 });
 
 // 問い合わせ受付
+// app.post('/api/contact', async (req, res) => {
+//   const { name, email, subject, message } = req.body;
+//   if (!name || !email || !message) {
+//     res.status(400).json({ error: '名前、メールアドレス、内容は必須です。' });
+//     return;
+//   }
+//   try {
+//     console.log('====== 📬 新しい問い合わせ ======');
+//     console.log(`名前: ${name} / メール: ${email}`);
+//     console.log(`件名: ${subject || '（なし）'}`);
+//     console.log(`内容: ${message}`);
+//     res.status(200).json({ message: '問い合わせ内容を受け付けました。' });
+//   } catch {
+//     res.status(500).json({ error: 'サーバー側でエラーが発生しました。' });
+//   }
+// });
+
+// 📬 問い合わせ受付API（本物のメール送信版）
 app.post('/api/contact', async (req, res) => {
   const { name, email, subject, message } = req.body;
+
   if (!name || !email || !message) {
-    res.status(400).json({ error: '名前、メールアドレス、内容は必須です。' });
+    res.status(400).json({ error: '名前、メールアドレス、内容は必須項目です。' });
     return;
   }
+
   try {
-    console.log('====== 📬 新しい問い合わせ ======');
-    console.log(`名前: ${name} / メール: ${email}`);
-    console.log(`件名: ${subject || '（なし）'}`);
-    console.log(`内容: ${message}`);
-    res.status(200).json({ message: '問い合わせ内容を受け付けました。' });
-  } catch {
-    res.status(500).json({ error: 'サーバー側でエラーが発生しました。' });
+    // 1. メールを送信するための「トランスポーター」を作成
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS, // 発行した16桁のアプリパスワード
+      },
+    });
+
+    // 2. メールの内容（本文）を設定
+    const mailOptions = {
+      from: process.env.EMAIL_USER, // 送信元（あなたのアドレス）
+      to: process.env.EMAIL_TO,     // 送信先（あなたの通知用アドレス）
+      subject: `【ポートフォリオ】新しいお問い合わせ: ${subject || '件名なし'}`,
+      text: `
+ポートフォリオサイトから新しいお問い合わせがありました。
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+■ お名前
+${name}
+
+■ メールアドレス
+${email}
+
+■ 件名
+${subject || '（件名なし）'}
+
+■ お問い合わせ内容
+${message}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+`,
+    };
+
+    // 3. 実際にメールを送信！
+    await transporter.sendMail(mailOptions);
+    
+    console.log(`📬 メール送信成功! -> ${name}様より`);
+
+    res.status(200).json({ message: '問い合わせ内容をメールで送信しました。' });
+  } catch (error) {
+    console.error('❌ メール送信エラー:', error);
+    res.status(500).json({ error: 'メールの送信中にエラーが発生しました。' });
   }
 });
 
