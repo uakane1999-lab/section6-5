@@ -1,27 +1,38 @@
 /* frontend/src/app/globals.css 朱色パターン---------------------------------------------------------*/
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
-  --accent:       #e94709;
+  --accent: #e94709;
   --accent-light: #ff6a30;
-  --accent-dim:   #a33005;
-  --bg:           #ffffff;
-  --bg-muted:     #f7f5f3;
-  --ink:          #111111;
-  --smoke:        #1a1a1a;
-  --ash:          #666666;
-  --border:       #e0dcd8;
+  --accent-dim: #a33005;
+  --bg: #ffffff;
+  --bg-muted: #f7f5f3;
+  --ink: #111111;
+  --smoke: #1a1a1a;
+  --ash: #666666;
+  --border: #e0dcd8;
   --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
 }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+}
 
-::selection { background: var(--accent); color: #fff; }
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
 
-::-webkit-scrollbar { width: 3px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--accent-dim); }
+::-webkit-scrollbar {
+  width: 3px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent-dim);
+}
 
 /* タイポグラフィ */
 .display-xl {
@@ -68,12 +79,20 @@ html { scroll-behavior: smooth; }
   border: 1px solid var(--accent);
   color: var(--accent);
   background: transparent;
-  transition: background 0.3s, color 0.3s;
+  transition:
+    background 0.3s,
+    color 0.3s;
   font-family: var(--font-body);
   cursor: pointer;
 }
-.btn-gold:hover { background: var(--accent); color: #fff; }
-.btn-gold:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-gold:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-gold:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 
 .btn-ghost {
   display: inline-flex;
@@ -86,10 +105,15 @@ html { scroll-behavior: smooth; }
   border: 1px solid var(--border);
   color: var(--ash);
   background: transparent;
-  transition: border-color 0.3s, color 0.3s;
+  transition:
+    border-color 0.3s,
+    color 0.3s;
   cursor: pointer;
 }
-.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+.btn-ghost:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
 
 /* カード */
 .card-dark {
@@ -97,7 +121,9 @@ html { scroll-behavior: smooth; }
   border: 1px solid var(--border);
   transition: border-color 0.4s;
 }
-.card-dark:hover { border-color: var(--accent); }
+.card-dark:hover {
+  border-color: var(--accent);
+}
 
 /* フォーム */
 .input-dark {
@@ -112,34 +138,67 @@ html { scroll-behavior: smooth; }
   transition: border-color 0.2s;
   font-family: var(--font-body);
 }
-.input-dark::placeholder { color: #bbb; }
-.input-dark:focus { border-bottom-color: var(--accent); }
+.input-dark::placeholder {
+  color: #bbb;
+}
+.input-dark:focus {
+  border-bottom-color: var(--accent);
+}
 
 /* アニメーション */
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
-.animate-fade-up    { animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-up-d1 { animation: fadeUp 0.7s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-up-d2 { animation: fadeUp 0.7s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-up-d3 { animation: fadeUp 0.7s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-up-d4 { animation: fadeUp 0.7s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-up-d5 { animation: fadeUp 0.7s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-in    { animation: fadeIn 1s ease both; }
+.animate-fade-up {
+  animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-up-d1 {
+  animation: fadeUp 0.7s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-up-d2 {
+  animation: fadeUp 0.7s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-up-d3 {
+  animation: fadeUp 0.7s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-up-d4 {
+  animation: fadeUp 0.7s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-up-d5 {
+  animation: fadeUp 0.7s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-fade-in {
+  animation: fadeIn 1s ease both;
+}
 
 .gold-shimmer {
   background: linear-gradient(90deg, #e94709 25%, #ff6a30 50%, #e94709 75%);
   background-size: 200% auto;
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: shimmer 3s linear infinite;
@@ -149,8 +208,12 @@ html { scroll-behavior: smooth; }
    回転寿司コンベア
 ======================================== */
 @keyframes conveyorLTR {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 .sushi-track {
@@ -177,7 +240,7 @@ html { scroll-behavior: smooth; }
   width: 40px;
   height: 30px;
   object-fit: contain;
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.18));
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));
   flex-shrink: 0;
   transition: transform 0.2s ease;
 }

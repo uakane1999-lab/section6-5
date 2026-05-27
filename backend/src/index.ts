@@ -86,7 +86,9 @@ app.post('/api/contact', async (req, res) => {
   const { name, email, subject, message } = req.body;
 
   if (!name || !email || !message) {
-    res.status(400).json({ error: '名前、メールアドレス、内容は必須項目です。' });
+    res
+      .status(400)
+      .json({ error: '名前、メールアドレス、内容は必須項目です。' });
     return;
   }
 
@@ -103,7 +105,7 @@ app.post('/api/contact', async (req, res) => {
     // 2. メールの内容（本文）を設定
     const mailOptions = {
       from: process.env.EMAIL_USER, // 送信元（あなたのアドレス）
-      to: process.env.EMAIL_TO,     // 送信先（あなたの通知用アドレス）
+      to: process.env.EMAIL_TO, // 送信先（あなたの通知用アドレス）
       subject: `【ポートフォリオ】新しいお問い合わせ: ${subject || '件名なし'}`,
       text: `
 ポートフォリオサイトから新しいお問い合わせがありました。
@@ -126,7 +128,7 @@ ${message}
 
     // 3. 実際にメールを送信！
     await transporter.sendMail(mailOptions);
-    
+
     console.log(`📬 メール送信成功! -> ${name}様より`);
 
     res.status(200).json({ message: '問い合わせ内容をメールで送信しました。' });
@@ -141,106 +143,141 @@ ${message}
 // ============================================================
 
 // 画像アップロード
-app.post('/api/admin/upload', checkAuth, upload.single('image'), (req: AuthenticatedRequest, res) => {
-  if (!req.file) {
-    res.status(400).json({ error: 'ファイルがアップロードされませんでした' });
-    return;
+app.post(
+  '/api/admin/upload',
+  checkAuth,
+  upload.single('image'),
+  (req: AuthenticatedRequest, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'ファイルがアップロードされませんでした' });
+      return;
+    }
+    const imageUrl = `http://localhost:4000/uploads/${req.file.filename}`;
+    res.json({ imageUrl });
   }
-  const imageUrl = `http://localhost:4000/uploads/${req.file.filename}`;
-  res.json({ imageUrl });
-});
+);
 
 // --- 実績 CRUD ---
-app.post('/api/admin/achievements', checkAuth, async (req: AuthenticatedRequest, res) => {
-  const { title, description, imageUrl, techStack, url } = req.body;
-  try {
-    const item = await prisma.achievement.create({ data: { title, description, imageUrl, techStack, url } });
-    res.status(201).json(item);
-  } catch {
-    res.status(500).json({ error: '実績の登録に失敗しました' });
+app.post(
+  '/api/admin/achievements',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const { title, description, imageUrl, techStack, url } = req.body;
+    try {
+      const item = await prisma.achievement.create({
+        data: { title, description, imageUrl, techStack, url },
+      });
+      res.status(201).json(item);
+    } catch {
+      res.status(500).json({ error: '実績の登録に失敗しました' });
+    }
   }
-});
+);
 
-app.put('/api/admin/achievements/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
-  const { title, description, imageUrl, techStack, url } = req.body;
-  try {
-    const item = await prisma.achievement.update({
-      where: { id: Number(req.params.id) },
-      data: { title, description, imageUrl, techStack, url },
-    });
-    res.json(item);
-  } catch {
-    res.status(500).json({ error: '実績の更新に失敗しました' });
+app.put(
+  '/api/admin/achievements/:id',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const { title, description, imageUrl, techStack, url } = req.body;
+    try {
+      const item = await prisma.achievement.update({
+        where: { id: Number(req.params.id) },
+        data: { title, description, imageUrl, techStack, url },
+      });
+      res.json(item);
+    } catch {
+      res.status(500).json({ error: '実績の更新に失敗しました' });
+    }
   }
-});
+);
 
-app.delete('/api/admin/achievements/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    await prisma.achievement.delete({ where: { id: Number(req.params.id) } });
-    res.json({ message: '実績を削除しました' });
-  } catch {
-    res.status(500).json({ error: '実績の削除に失敗しました' });
+app.delete(
+  '/api/admin/achievements/:id',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      await prisma.achievement.delete({ where: { id: Number(req.params.id) } });
+      res.json({ message: '実績を削除しました' });
+    } catch {
+      res.status(500).json({ error: '実績の削除に失敗しました' });
+    }
   }
-});
+);
 
 // --- プロフィール CRUD ---
-app.post('/api/admin/profile', checkAuth, async (req: AuthenticatedRequest, res) => {
-  const { name, bio, title, imageUrl } = req.body;
-  try {
-    // プロフィールは1件のみ: 既存があれば更新、なければ作成
-    const existing = await prisma.profile.findFirst();
-    let profile;
-    if (existing) {
-      profile = await prisma.profile.update({
-        where: { id: existing.id },
-        data: { name, bio, title, imageUrl } as never,
-      });
-    } else {
-      profile = await prisma.profile.create({
-        data: { name, bio, title, imageUrl } as never,
-      });
+app.post(
+  '/api/admin/profile',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const { name, bio, title, imageUrl } = req.body;
+    try {
+      // プロフィールは1件のみ: 既存があれば更新、なければ作成
+      const existing = await prisma.profile.findFirst();
+      let profile;
+      if (existing) {
+        profile = await prisma.profile.update({
+          where: { id: existing.id },
+          data: { name, bio, title, imageUrl } as never,
+        });
+      } else {
+        profile = await prisma.profile.create({
+          data: { name, bio, title, imageUrl } as never,
+        });
+      }
+      res.json(profile);
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: 'プロフィールの保存に失敗しました' });
     }
-    res.json(profile);
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: 'プロフィールの保存に失敗しました' });
   }
-});
+);
 
 // --- スキル CRUD ---
-app.post('/api/admin/skills', checkAuth, async (req: AuthenticatedRequest, res) => {
-  const { name, level, category } = req.body;
-  try {
-    const skill = await prisma.skill.create({
-      data: { name, level: Number(level), category } as never,
-    });
-    res.status(201).json(skill);
-  } catch {
-    res.status(500).json({ error: 'スキルの登録に失敗しました' });
+app.post(
+  '/api/admin/skills',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const { name, level, category } = req.body;
+    try {
+      const skill = await prisma.skill.create({
+        data: { name, level: Number(level), category } as never,
+      });
+      res.status(201).json(skill);
+    } catch {
+      res.status(500).json({ error: 'スキルの登録に失敗しました' });
+    }
   }
-});
+);
 
-app.put('/api/admin/skills/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
-  const { name, level, category } = req.body;
-  try {
-    const skill = await prisma.skill.update({
-      where: { id: Number(req.params.id) },
-      data: { name, level: Number(level), category } as never,
-    });
-    res.json(skill);
-  } catch {
-    res.status(500).json({ error: 'スキルの更新に失敗しました' });
+app.put(
+  '/api/admin/skills/:id',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    const { name, level, category } = req.body;
+    try {
+      const skill = await prisma.skill.update({
+        where: { id: Number(req.params.id) },
+        data: { name, level: Number(level), category } as never,
+      });
+      res.json(skill);
+    } catch {
+      res.status(500).json({ error: 'スキルの更新に失敗しました' });
+    }
   }
-});
+);
 
-app.delete('/api/admin/skills/:id', checkAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    await prisma.skill.delete({ where: { id: Number(req.params.id) } });
-    res.json({ message: 'スキルを削除しました' });
-  } catch {
-    res.status(500).json({ error: 'スキルの削除に失敗しました' });
+app.delete(
+  '/api/admin/skills/:id',
+  checkAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      await prisma.skill.delete({ where: { id: Number(req.params.id) } });
+      res.json({ message: 'スキルを削除しました' });
+    } catch {
+      res.status(500).json({ error: 'スキルの削除に失敗しました' });
+    }
   }
-});
+);
 
 app.listen(PORT, () => {
   console.log(`✅ Server running on http://localhost:${PORT}`);
