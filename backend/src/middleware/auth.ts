@@ -42,21 +42,20 @@ export const checkAuth = async (
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Unauthorized: No token provided' });
+    res.status(404).json({ error: 'Not Found' }); // 👈 404 に変更
     return;
   }
 
   const token = authHeader.split('Bearer ')[1];
 
   try {
-    // Firebaseにトークンの検証を依頼
     const decodedToken = await admin.auth().verifyIdToken(token);
-    // 正しければ、リクエストオブジェクトにユーザー情報を格納して次の処理へ
     req.user = decodedToken;
     next();
   } catch (error) {
     console.error('❌ Token verification failed:', error);
-    res.status(403).json({ error: 'Forbidden: Invalid token' });
+    // 2. トークンが不正な場合（403の代わりに404を返す）
+    res.status(404).json({ error: 'Not Found' }); // 👈 404 に変更
     return;
   }
 };

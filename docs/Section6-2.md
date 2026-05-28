@@ -2,11 +2,19 @@
 Firebase Authの導入、Next.js側での認証状態による404制御、認証付きAPIのモック化。
 
 ## Issue #3: Firebase Authenticationの導入と管理画面のアクセス制限（404化）
+## 手順
+1. Firebaseコンソール設定
+プロジェクト作成、Email/Password認証の有効化、ローカル用の設定値取得
 
-# 作業は大きく分けて以下の3ステップです。
-1. Firebase コンソールでの設定（Webブラウザでの操作）
-2. フロントエンド（Next.js）への Firebase SDK 導入とログイン画面の実装
-3. バックエンド（Express）での Firebase 認証トークンの検証（セキュアなAPI化）
+2. フロントエンドへのFirebase SDK導入
+Firebase初期化ロジックの作成（この時点では環境変数はプレースホルダーでも可、4日目に厳格化）
+
+3. ログインページの作成
+メール・パスワードによる管理者ログイン画面の実装
+
+4. 未認証ユーザーの404制御（要件：GitHub/Notion風）
+Next.jsのMiddlewareまたは layout.tsx / page.tsx 内で、認証状態をチェック  
+未認証の場合、リダイレクトではなく notFound() 関数を呼び出して強制的にHTTP 404を応答させる
 
 ## ステップ1：Firebase コンソールでの準備
 
@@ -64,7 +72,7 @@ NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="あなたの storageBucket"
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="あなたの messagingSenderId"
 NEXT_PUBLIC_FIREBASE_APP_ID="あなたの appId"
 ```
-💡 なぜ NEXT_PUBLIC_ をつけるの？
+なぜ NEXT_PUBLIC_ をつけるの？  
 Next.jsでは、頭に NEXT_PUBLIC_ をつけた環境変数だけが、ブラウザ（フロントエンドのJavaScript）側から安全に読み込めるようになるルールがあるためです。
 
 ## ステップ4：Firebase SDKのインストール
@@ -354,24 +362,31 @@ npm install firebase-admin
 4. 認証チェック用ミドルウェア（防御壁）の作成
 Express側で「リクエストに正しい身分証明書がついているか」を自動でチェックする関数（ミドルウェア）を作ります。
 backend/src/ の中に middleware/ というフォルダを作り、その中に auth.ts を作成してください。
-（パス：backend/src/middleware/auth.ts）
+（404エラーも実装）
 中身に以下のコードを貼り付けます。
 ```
 // backend/src/middleware/auth.ts
 import { Request, Response, NextFunction } from 'express';
 import * as admin from 'firebase-admin';
 import path from 'path';
+import fs from 'fs'; // 👈 ファイルを読み込むために追記
 
 // Firebase Admin SDKの初期化
-const configPath = process.env.FIREBASE_CONFIG_PATH || 'firebase-service-account.json';
+const configPath =
+  process.env.FIREBASE_CONFIG_PATH || 'firebase-service-account.json';
 const serviceAccountPath = path.isAbsolute(configPath)
   ? configPath
   : path.join(process.cwd(), configPath);
 
 if (admin.apps.length === 0) {
   try {
+    // 💡 指摘対応：JSONファイルを同期的に読み込んでオブジェクトに変換する
+    const serviceAccount = JSON.parse(
+      fs.readFileSync(serviceAccountPath, 'utf8')
+    );
+
     admin.initializeApp({
-      credential: admin.credential.cert(serviceAccountPath),
+      credential: admin.credential.cert(serviceAccount),
     });
     console.log('📦 Firebase Admin SDK initialized successfully.');
   } catch (error) {
@@ -394,24 +409,24 @@ export const checkAuth = async (
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Unauthorized: No token provided' });
+    res.status(404).json({ error: 'Not Found' }); // 👈 404 に変更
     return;
   }
 
   const token = authHeader.split('Bearer ')[1];
 
   try {
-    // Firebaseにトークンの検証を依頼
     const decodedToken = await admin.auth().verifyIdToken(token);
-    // 正しければ、リクエストオブジェクトにユーザー情報を格納して次の処理へ
     req.user = decodedToken;
     next();
   } catch (error) {
     console.error('❌ Token verification failed:', error);
-    res.status(403).json({ error: 'Forbidden: Invalid token' });
+    // 2. トークンが不正な場合（403の代わりに404を返す）
+    res.status(404).json({ error: 'Not Found' }); // 👈 404 に変更
     return;
   }
 };
+
 ```
 5. 試しにテスト用APIを作って防御してみる
 最後に、作ったミドルウェアを使って「ログインしている人しか叩けないAPI」を1つ実験用に配置してみます。

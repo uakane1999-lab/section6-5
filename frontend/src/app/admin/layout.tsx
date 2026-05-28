@@ -30,9 +30,12 @@ export default function AdminLayout({
       if (user) {
         setAuthed(true);
         setEmail(user.email || '');
+        // middleware の確認用セッションCookieをセット
+        document.cookie = 'admin_session=1; path=/; SameSite=Strict';
       } else {
         setAuthed(false);
-        // ログインページ以外にいる場合はリダイレクト
+        // セッションCookieを削除
+        document.cookie = 'admin_session=; path=/; max-age=0';
         if (pathname !== '/admin/login') {
           router.replace('/admin/login');
         }
@@ -48,7 +51,7 @@ export default function AdminLayout({
   // Firebase の認証確認中はローディング表示（404にしない）
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f7f5f3] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
         <div className="w-6 h-6 border border-[#c9a84c] border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -57,7 +60,7 @@ export default function AdminLayout({
   // 未認証かつリダイレクト待ち中も空白表示（404にしない）
   if (!authed) {
     return (
-      <div className="min-h-screen bg-[#f7f5f3] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
         <div className="w-6 h-6 border border-[#c9a84c] border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -65,6 +68,8 @@ export default function AdminLayout({
 
   const handleLogout = async () => {
     await signOut(auth);
+    // セッションCookieを削除してからリダイレクト
+    document.cookie = 'admin_session=; path=/; max-age=0';
     router.replace('/admin/login');
   };
 

@@ -16,11 +16,11 @@ export default function SushiConveyor() {
   return (
     <section className="relative overflow-hidden" style={{ height: '160px' }}>
       {/* レーン背景 */}
-      <div
+      {/* <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url('/sushi-lane.png')" }}
       />
-      <div className="absolute inset-0 bg-white/30" />
+      <div className="absolute inset-0 bg-white/30" /> */}
 
       {/* コンベア */}
       <div className="sushi-track absolute inset-0 flex items-center">
