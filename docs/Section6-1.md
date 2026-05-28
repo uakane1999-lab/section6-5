@@ -3,15 +3,24 @@
 
 # Issue #1: リポジトリの初期化とバックエンド・フロントエンドの疎通確認
 
-## フロントエンドのセットアップ
+## 手順
+1. モノレポ（同一リポジトリ内に frontend/ と backend/ を配置）の構成作成
+2. フロントエンド（Next.js）のセットアップ
+TypeScript、App Router構成での初期化
+3. バックエンド（Express）のセットアップ
+TypeScript、ts-node-dev などの実行環境構築
+4. 疎通確認
+Next.jsのサーバー機能（Route Handlers等）を経由して、Expressの初期API（/api/healthなど）を叩き、フロントに表示できるか確認
 
-1. Next.jsのインストール
+## ステップ1：フロントエンドのセットアップ
+
+1. Next.jsのインストール  
 まず、作成した frontend ディレクトリの親（ルートディレクトリ）にいる場合は、frontend の中に移動するか、あるいは一度空にして create-next-app を実行します。すでに空の frontend/ フォルダがある場合は、一度そのフォルダを削除して以下のコマンドをルートで実行するのが一番スムーズです。
 
 ルートディレクトリで以下のコマンドを実行してください：
-```
-npx create-next-app@latest frontend
-```
+
+`npx create-next-app@latest frontend`
+
 ```
 ✔ Would you like to use the recommended Next.js defaults? … No, customize settings
 ✔ Would you like to use TypeScript? … Yes  (必須要件)
@@ -29,7 +38,7 @@ npx create-next-app@latest frontend
 2. 疎通確認用の仮ページの作成
 要件にある「Express（バックエンド）のサーバー機能からアクセスする」を見据えて、Next.jsのサーバーサイドでデータを取得して表示する簡単な仕組み（Server Component）を、トップページに作っておきます。
 
-frontend/src/app/page.tsx の中身をすべて消して、以下のように書き換えてください。
+`frontend/src/app/page.tsx` の中身をすべて消して、以下のように書き換えてください。
 
 ```
 // frontend/src/app/page.tsx
@@ -61,9 +70,10 @@ cd frontend
 npm run dev
 ```
 
-ターミナルに Ready in ... や http://localhost:3000 と表示されたら、ブラウザで http://localhost:3000 にアクセスしてみてください。「フロントエンド（Next.js）の起動に成功しました！」と画面に表示されれば、フロント側のセットアップは完了です！
+ターミナルに Ready in ... や http://localhost:3000 と表示されたら、ブラウザで http://localhost:3000 にアクセスしてみてください。  
+「フロントエンド（Next.js）の起動に成功しました！」と画面に表示されれば、フロント側のセットアップは完了です！
 
-## バックエンドのセットアップ
+## ステップ2：バックエンドのセットアップ
 
 1. backend ディレクトリの初期化とパッケージインストール
 まずは backend/ ディレクトリに移動し、package.json の作成と、必要なパッケージ（ExpressやTypeScript関連）をインストールします。
@@ -161,10 +171,10 @@ ts-node-dev を使って簡単にサーバーを起動できるように、backe
 }
 ```
 
-## Next.jsからExpressのAPIを呼び出して画面に表示する（疎通確認）
+## ステップ3：Next.jsからExpressのAPIを呼び出して画面に表示する（疎通確認）
 
 1. Next.jsのページを書き換える
-フロントエンド側のコードを修正して、起動中のExpress（http://localhost:4000/api/health）からメッセージを取得するようにします。
+フロントエンド側のコードを修正して、起動中のExpress（http://localhost:4000/api/health） からメッセージを取得するようにします。
 
 frontend/src/app/page.tsx を開き、中身を以下のように書き換えて保存してください。
 ```
@@ -213,17 +223,27 @@ export default async function Home() {
 }
 ```
 2. 最終確認
-バックエンド（backend/）が npm run dev で動いていることを確認します（ポート4000）。
-
+バックエンド（backend/）が `npm run dev` で動いていることを確認します（ポート4000）。  
 フロントエンド（frontend/）も npm run dev で動かします（ポート3000）。
-
 ブラウザで http://localhost:3000 にアクセスします。
 
 画面の「バックエンド疎通ステータス」の枠内に、Hello from Express (Backend)! と緑色（または枠内）に表示されれば、Issue #1（疎通確認）のミッションはすべてクリアです！
 
-## Issue #2: DB（MySQL / Prisma）の導入とデータモデル定義
+# Issue #2: DB（MySQL / Prisma）の導入とデータモデル定義
+## 手順
+1. Prisma初期化  
+prisma init と schema.prisma の作成、MySQLへの接続設定
+2. データモデル（Schema）の設計  
+Profile（名前、自己紹介、画像データ）
+Achievement（実績タイトル、説明、URL等）
+Skill（スキル名、経験年数、習熟度等）
+※画像はMySQLの BLOB 型や LONGBLOB（Prismaでは Bytes 型）、あるいはBase64文字列（String 型）として保持する設計にする。
+3. マイグレーションの実行  
+`prisma migrate dev` の実行
+4. シードデータの作成  
+開発用に初期データを数件投入するスクリプト（seed.ts）の作成
 
-## 1. Prismaのインストールと初期化
+## ステップ1：Prismaのインストールと初期化
 まずは backend/ ディレクトリに移動し、Prismaに必要なパッケージをインストールして初期化します。
 
 ターミナル（backend/ 階層）で以下を実行してください。
@@ -298,20 +318,20 @@ model Skill {
   updatedAt DateTime @updatedAt
 }
 ```
-💡 画像のDB保存について
+画像のDB保存について  
 要件である「画像データはDBで保持」をクリアするため、avatar カラムを Bytes?（MySQLのBLOB型） にしています。これで画像のバイナリデータを直接安全に保存できます。
 
 4. マイグレーションの実行
 スキーマ（設計図）ができたら、それをMySQLに反映させて実際のテーブルを作成します。
 ターミナル（backend/）で以下のコマンドを実行してください。
-```
-npx prisma migrate dev --name init
-```
+
+`npx prisma migrate dev --name init`
+
 このコマンドを実行すると、Prismaが自動的に portfolio_db というデータベースと3つのテーブル（Profile, Achievement, Skill）をMySQL内に作成してくれます。さらに、TypeScriptでデータベースを安全に操作するための型定義（Prisma Client）も自動生成されます。
 
 ターミナルに Your database is now in sync with your schema. と表示されれば成功です！
 
-## 1. Dockerコンテナの作成
+## ステップ2： Dockerコンテナの作成　(順番が前後してるかも…)
 1. docker-compose.yml の作成
 プロジェクトのルートディレクトリ（Section6-5/ の直下、frontend や backend と並ぶ場所）に、docker-compose.yml という名前のファイルを新しく作成してください。
 
@@ -338,9 +358,8 @@ volumes:
 
 2. コンテナの作成と起動
 作成した docker-compose.yml がある場所（ルートディレクトリ）のターミナルで、以下のコマンドを実行します。
-```
-docker compose up -d
-```
+
+`docker compose up -d`
 
 3. バックエンドの .env を修正する
 コンテナの設定（パスワードとDB名）に合わせて、backend/.env の中身を以下のように書き換えて一致させます。接続エラーを防ぐために、ホスト名は 127.0.0.1 にしておきます。
@@ -358,14 +377,11 @@ npx prisma migrate dev --name init
 ```
 今度はエラーなく、portfolio_db の中にプロフィールや実績、スキルのテーブルがガシガシ作成されるはずです。
 
-## Issue #2 の最終ステップ：シードデータ（初期データ）の投入
+## ステップ3：シードデータ（初期データ）の投入
 DBが空っぽのままだとフロントエンドに表示するデータがなくて開発がしにくいため、テスト用の初期データをDBに自動で叩き込むスクリプト（シードスクリプト）を作ります。
 
 1. シード用スクリプトの作成
-backend/prisma/ ディレクトリの中に、新しく seed.ts という名前のファイルを作成してください。
-（パス：backend/prisma/seed.ts）
-
-中身に以下のコードをそのまま貼り付けます。
+backend/prisma/ ディレクトリの中に、新しく seed.ts という名前のファイルを作成してください。  
 
 ```
 // backend/prisma/seed.ts
