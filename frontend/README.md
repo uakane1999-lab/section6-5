@@ -46,21 +46,36 @@ frontend/
 ├── src/
 │   ├── app/            # App Router（公開トップ、管理画面、ログイン）
 │   │   ├── admin/
-│   │   │   ├── page.tsx        # 管理画面ダッシュボード
-│   │   │   ├── layout.tsx      # 管理画面専用の共通レイアウト（サイドバーなど）
-│   │   │   ├── login/          # 管理者ログイン
-│   │   │   ├── achievements/   # 実績管理 (CRUD)
-│   │   │   ├── profile/        # プロフィール編集
-│   │   │   └── skills/         # スキル管理
-│   │   ├── layout.tsx          # 共通レイアウト
-│   │   ├── page.tsx            # ポートフォリオ一般公開トップページ
-│   │   └── globals.css         # Tailwind CSS & カスタムアニメーション
-│   ├── components/             # 再利用可能な共通 UI コンポーネント
-│   │   ├── Header.tsx          # 全ページ共通ナビゲーションヘッダー
-│   │   └── SushiConveyor.tsx   # 回転ずしアニメーションコンポーネント
-│   └── middleware.ts           # 未認証ユーザーから管理画面を404で隠蔽するミドルウェア
-├── eslint.config.mjs   # ESLint設定ファイル (Flat Config / Prettier統合)
-└── package.json        # 依存関係・起動スクリプト管理
+│   │   │   ├── page.tsx            # 管理画面ダッシュボード
+│   │   │   ├── layout.tsx          # 管理画面専用の共通レイアウト（サイドバーなど）
+│   │   │   ├── login/              # 管理者ログイン
+│   │   │   ├── achievements/       # 実績管理 (CRUD)
+│   │   │   ├── profile/            # プロフィール編集
+│   │   │   └── skills/             # スキル管理
+│   │   ├── layout.tsx              # 共通レイアウト
+│   │   ├── page.tsx                # ポートフォリオ一般公開トップページ
+│   │   └── globals.css             # Tailwind CSS & カスタムアニメーション
+│   ├── components/                 # 再利用可能な共通 UI コンポーネント
+│   │   ├── admin/                  # 管理画面専用のコンポーネント部屋
+│   │   │   ├── AchievementForm.tsx # 実績用の入力フォーム
+│   │   │   ├── AchievementList.tsx # 実績用の登録済み一覧
+│   │   │   ├── SkillForm.tsx       # スキル用の入力フォーム
+│   │   │   └── SkillList.tsx       # スキル用の登録済み一覧
+│   │   ├── About.tsx               # アバウトセクション（自己紹介・プロフィール画像表示）
+│   │   ├── ContactForm.tsx         # お問い合わせフォーム（送信状態管理・バリデーション内包）
+│   │   ├── Footer.tsx              # 共通フッター（コピーライト表示）
+│   │   ├── Hero.tsx                # ヒーローセクション（タイトル文字アニメーション等）
+│   │   ├── Navigation.tsx          # 共通ナビゲーションバー（ヘッダーリンク）
+│   │   ├── Skills.tsx              # スキルセクション（熟練度のグラフ描画とカテゴリ分類）
+│   │   ├── SushiConveyor.tsx       # 遊び心として実装した「回るお寿司」ギミック
+│   │   └── Works.tsx               # 実績一覧セクション（制作物のグリッドレイアウト表示）
+│   ├── lib/                        # 外部サービス・サードパーティライブラリの仲介部屋
+│   │   └── firebase.ts             # Firebase Authentication/Storageの初期化および接続設定
+│   ├── types/                      # プロジェクト全体の「データの設計図」を管理する専用部屋
+│   │   └── types.ts                # 各種インターフェース（Profile, Achievement, Skill型）定義
+│   └── middleware.ts               # 未認証ユーザーから管理画面を404で隠蔽するミドルウェア
+├── eslint.config.mjs               # ESLint設定ファイル (Flat Config / Prettier統合)
+└── package.json                    # 依存関係・起動スクリプト管理
 ```
 
 ## コーディング規約

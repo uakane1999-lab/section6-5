@@ -17,7 +17,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Multerの設定
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, 'uploads/'),
+  destination: (_req, _file, cb) => cb(null, 'uploads/'), //保存先をuploadsフォルダに指定している
   filename: (_req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     cb(null, uniqueSuffix + path.extname(file.originalname));
@@ -63,24 +63,6 @@ app.get('/api/skills', async (_req, res) => {
   }
 });
 
-// 問い合わせ受付
-// app.post('/api/contact', async (req, res) => {
-//   const { name, email, subject, message } = req.body;
-//   if (!name || !email || !message) {
-//     res.status(400).json({ error: '名前、メールアドレス、内容は必須です。' });
-//     return;
-//   }
-//   try {
-//     console.log('====== 📬 新しい問い合わせ ======');
-//     console.log(`名前: ${name} / メール: ${email}`);
-//     console.log(`件名: ${subject || '（なし）'}`);
-//     console.log(`内容: ${message}`);
-//     res.status(200).json({ message: '問い合わせ内容を受け付けました。' });
-//   } catch {
-//     res.status(500).json({ error: 'サーバー側でエラーが発生しました。' });
-//   }
-// });
-
 // 📬 問い合わせ受付API（本物のメール送信版）
 app.post('/api/contact', async (req, res) => {
   const { name, email, subject, message } = req.body;
@@ -94,11 +76,12 @@ app.post('/api/contact', async (req, res) => {
 
   try {
     // 1. メールを送信するための「トランスポーター」を作成
+    // どのメールサーバーを使って誰のアカウントから送るかを設定している
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      service: 'gmail', //どのサービスを使うか
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS, // 発行した16桁のアプリパスワード
+        pass: process.env.EMAIL_PASS, // 発行した16桁のアプリパスワード(環境変数で管理)
       },
     });
 
