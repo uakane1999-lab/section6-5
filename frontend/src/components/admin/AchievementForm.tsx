@@ -124,7 +124,7 @@ export default function AchievementForm({
               <img
                 src={form.imageUrl}
                 alt=""
-                className="w-20 h-14 object-cover border border-[#2a2a2a] grayscale"
+                className="w-20 h-14 object-cover border border-[#2a2a2a]"
               />
             )}
             <label className="btn-ghost text-xs cursor-pointer">

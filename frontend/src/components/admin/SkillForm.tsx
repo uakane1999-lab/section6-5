@@ -66,7 +66,7 @@ export default function SkillForm({
         </div>
         <div>
           <label className="label-sm text-[#6b6460] block mb-3">
-            熟練度: <span className="text-[#c9a84c]">{form.level}%</span>
+            熟練度: <span className="text-[#e94709]">{form.level}%</span>
           </label>
           <input
             type="range"
@@ -76,7 +76,7 @@ export default function SkillForm({
             onChange={(e) =>
               setForm((p) => ({ ...p, level: Number(e.target.value) }))
             }
-            className="w-full accent-[#c9a84c] bg-transparent"
+            className="w-full accent-[#e94709]/80 bg-transparent"
           />
           <div className="flex justify-between label-sm text-[#3a3a3a] mt-1">
             <span>0</span>

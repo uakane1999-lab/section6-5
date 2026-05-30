@@ -1,3 +1,4 @@
+// src/components/Hero.tsx
 import Link from 'next/link';
 import { Profile } from '@/types/types';
 
@@ -77,8 +78,11 @@ export default function Hero({ profile }: HeroProps) {
         </div>
       </div>
 
-      {/* スクロールインジケーター */}
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-fade-up-d5">
+      {/* ★スクロールインジケーターの修正ポイント:
+        `hidden md:flex` を追加しました。
+        これによって「スマホでは非表示」になり、画面に余裕がある「タブレット・PCサイズ以上(md)」の時だけ中央下に美しく表示されます。
+      */}
+      <div className="absolute bottom-6 md:bottom-10 left-1/2 -translate-x-1/2 hidden md:flex flex-col items-center gap-2 animate-fade-up-d5">
         <span className="label-sm text-[#ccc]">Scroll</span>
         <div className="w-px h-12 bg-gradient-to-b from-[#e94709]/40 to-transparent" />
       </div>

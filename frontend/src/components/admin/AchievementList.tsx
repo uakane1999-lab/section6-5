@@ -32,7 +32,7 @@ export default function AchievementList({
                 <img
                   src={item.imageUrl}
                   alt={item.title}
-                  className="w-16 h-12 object-cover border border-[#2a2a2a] shrink-0 grayscale"
+                  className="w-16 h-12 object-cover border border-[#2a2a2a] shrink-0"
                 />
               )}
               <div className="flex-1 min-w-0">

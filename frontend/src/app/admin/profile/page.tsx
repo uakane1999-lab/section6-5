@@ -117,7 +117,7 @@ export default function AdminProfilePage() {
               <img
                 src={form.imageUrl}
                 alt="avatar"
-                className="w-20 h-20 object-cover border border-[#2a2a2a] grayscale"
+                className="w-20 h-20 object-cover border border-[#2a2a2a]"
               />
             ) : (
               <div

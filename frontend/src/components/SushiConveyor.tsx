@@ -15,7 +15,6 @@ export default function SushiConveyor() {
 
   return (
     <section className="relative overflow-hidden" style={{ height: '160px' }}>
-      
       {/* コンベア */}
       <div className="sushi-track absolute inset-0 flex items-center">
         <div className="sushi-reel">
