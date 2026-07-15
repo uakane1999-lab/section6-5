@@ -20,10 +20,10 @@ export default function Hero({ profile }: HeroProps) {
         }}
       />
 
-      {/* 大きなナンバー */}
+      {/* 大きなナンバー
       <span className="absolute top-24 right-8 md:right-16 font-display text-[20vw] text-[#e94709]/[0.08] leading-none select-none pointer-events-none">
         01
-      </span>
+      </span> */}
 
       <div className="relative max-w-6xl">
         <p className="label-sm text-[#e94709] mb-6 animate-fade-up">

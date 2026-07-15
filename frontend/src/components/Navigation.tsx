@@ -15,7 +15,7 @@ export default function Navigation() {
     <>
       <nav
         className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 py-5
-                   bg-white/90 backdrop-blur-sm border-b border-[#e0dcd8]"
+                   bg-[#fdece4]/60 backdrop-blur-sm border-b border-[#e0dcd8]"
       >
         <span className="font-display text-xl tracking-widest text-[#e94709] font-light">
           PORTFOLIO

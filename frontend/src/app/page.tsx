@@ -1,5 +1,5 @@
 import ContactForm from '@/components/ContactForm';
-import SushiConveyor from '@/components/SushiConveyor';
+// import SushiConveyor from '@/components/SushiConveyor';
 import Navigation from '@/components/Navigation';
 import Hero from '@/components/Hero';
 import About from '@/components/About';
@@ -52,7 +52,7 @@ export default async function Home() {
 
       <ContactForm />
 
-      <SushiConveyor />
+      {/* <SushiConveyor /> */}
 
       <Footer />
     </div>
